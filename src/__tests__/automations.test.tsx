@@ -562,6 +562,22 @@ describe('Run', () => {
   });
 });
 
+describe('A number typed in an input', () => {
+  const inputs = { properties: { chat: { type: 'integer' }, share: { type: 'number' } } };
+  it('goes as the number it is', () => {
+    expect(inputValues(inputs, { chat: ' 42 ', share: '0.1' })).toEqual({ chat: 42, share: 0.1 });
+    expect(inputValues(inputs, { chat: '-9007199254740991', share: '1e20' })).toEqual({ chat: -9007199254740991, share: 1e20 });
+    // Past the safe range, and still exactly a number.
+    expect(inputValues(inputs, { chat: '9007199254740992' })).toEqual({ chat: 9007199254740992 });
+  });
+  it('goes as typed when a number here cannot hold it, never as another one', () => {
+    expect(inputValues(inputs, { chat: '1234567890123456789' })).toEqual({ chat: '1234567890123456789' });
+    expect(inputValues(inputs, { chat: '-9007199254740993' })).toEqual({ chat: '-9007199254740993' });
+    // JSON would carry Infinity as null.
+    expect(inputValues(inputs, { share: '1e400' })).toEqual({ share: '1e400' });
+  });
+});
+
 describe('a switch', () => {
   const inputs = { properties: { deep: { type: 'boolean' }, quiet: { type: 'boolean', default: true }, note: { type: 'string' } }, required: ['deep'] };
   it('is sent as it shows, untouched too', () => {

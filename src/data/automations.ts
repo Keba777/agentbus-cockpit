@@ -234,7 +234,8 @@ export async function inputsOfFile(text: string): Promise<AutomationInputs | und
 // What was typed in the fields of inputs, by name, as the values to send: an
 // empty field is one left out, and takes its value from given or its default. A
 // switch always shows a value, so with neither it is sent as it shows, off. What
-// is not of its input's type goes as typed, and the service says so.
+// is not of its input's type goes as typed, and the service says so. So does a
+// number a number here cannot hold.
 export function inputValues(inputs: AutomationInputs | undefined, typed: Record<string, string | boolean>, given: Record<string, unknown> = {}): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [name, p] of Object.entries(inputs?.properties ?? {})) {
@@ -243,7 +244,8 @@ export function inputValues(inputs: AutomationInputs | undefined, typed: Record<
     if (typeof v === 'boolean' || !p.type || p.type === 'string') out[name] = v;
     else {
       try {
-        out[name] = JSON.parse(v);
+        const read: unknown = JSON.parse(v);
+        out[name] = typeof read === 'number' && !holds(read, v.trim()) ? v : read;
       } catch {
         out[name] = v;
       }
@@ -251,6 +253,10 @@ export function inputValues(inputs: AutomationInputs | undefined, typed: Record<
   }
   return out;
 }
+
+// Whether n is the number typed: a long id is rounded to another one, and one too
+// large is Infinity, which JSON writes as null.
+const holds = (n: number, typed: string) => Number.isFinite(n) && (!/^-?\d+$/.test(typed) || BigInt(typed) === BigInt(n));
 
 export const valueText = (v: unknown): string => (typeof v === 'string' ? v : (JSON.stringify(v) ?? ''));
 
